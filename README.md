@@ -1,99 +1,81 @@
-# pi-context-viz
+# pi-learning-extensions
 
-A [pi](https://pi.dev) extension that visualizes your LLM context window in real time — showing exactly how tokens are distributed across each segment of every API call.
+A collection of [pi](https://github.com/badlogic/pi-mono) extensions built while learning the pi extension API.
 
-## What it does
+## Installation
 
-**Footer (always visible):** Replaces pi's default footer with a two-line bar showing a proportional color-coded breakdown of your context window and a legend with token counts.
+Clone into pi's extensions directory so all extensions are auto-discovered:
 
-**Overlay (`/context`):** Full-screen panel showing each segment as a proportional-height box with a scrollable summary of its contents. Supports epoch snapshots for comparing context state across time.
+```bash
+cd ~/.pi/agent/extensions
+git clone https://github.com/matthew-oconnell/pi-learning-extensions
 
-### Segments tracked
+# Install dependencies for extensions that need them
+cd pi-learning-extensions/context-viz && npm install
+```
 
-| Segment | What it contains |
-|---|---|
-| System Prompt | Base pi instructions (excluding skills and context files) |
-| Skills | Any pi skills loaded for the session |
-| Context Files | Files injected via pi's context system |
-| History | All user and assistant messages sent in this API call |
-| Tool Results | Tool call outputs included in the context |
-| Free | Remaining token budget |
+Restart or `/reload` pi. Each subdirectory is picked up automatically as a separate extension.
 
-Token counts come from the **actual provider payload** (`before_provider_request`), not from session-entry reconstruction. What you see is what was sent.
+---
 
-### Commands
+## Extensions
+
+### [context-viz](./context-viz/)
+
+Visualizes the LLM context window in real time — token counts and proportional breakdowns across every segment of each API call.
+
+**Footer (always visible):** Color-coded bar showing how tokens are distributed across system prompt, skills, context files, history, tool results, and free space.
+
+**Overlay (`/context`):** Full-screen panel with proportional segment boxes and epoch snapshots for comparing context state across time.
 
 | Command | Description |
 |---|---|
 | `/context` | Open the context overlay |
 | `/context-snapshot [label]` | Save the current context state as a named epoch |
 
-### Overlay keybindings
+Requires `npm install` (uses `tiktoken` for exact token counts).
 
-| Key | Action |
+---
+
+### [verbose-tools](./verbose-tools/)
+
+Makes all tool calls extremely explicit in the TUI using a function-call style:
+
+```
+bash(find . -name '*.ts' | head -20)
+  → 12 lines · exit 0
+
+write(src/foo.ts, <487 lines>)
+  → written
+
+edit(src/foo.ts, <3 edits>)
+  → +12 / -4
+```
+
+Designed as a teaching tool to make the LLM agent loop visible and legible. Active by default; toggle with `/verbose-tools`. No dependencies needed.
+
+| Command | Description |
 |---|---|
-| `←` | Step back in time (enter/advance epoch compare mode) |
-| `→` | Step forward in time (return toward current) |
-| `r` | Recompute all estimates using tiktoken (exact counts) |
-| `Esc` | Close overlay |
-
-The overlay shows a single panel by default. Pressing `←` enters a two-panel side-by-side comparison between the current state and the most recent epoch snapshot. Continue pressing `←` to slide the comparison window further back in time.
+| `/verbose-tools` | Toggle verbose rendering on/off |
 
 ---
 
-## Installation
-
-This is a pi extension. You need [pi](https://github.com/badlogic/pi-mono) installed first.
-
-```bash
-# Clone into pi's extensions directory
-cd ~/.pi/agent/extensions
-git clone https://github.com/matthew-oconnell/pi-context-viz
-
-# Install dependencies (tiktoken for exact token counts)
-cd pi-context-viz
-npm install
-```
-
-Then start or restart pi. The footer will appear automatically. Use `/context` to open the overlay.
-
-> **Note:** pi uses [jiti](https://github.com/unjs/jiti) to run TypeScript extensions directly — no build step needed.
-
-### Manual symlink (if you cloned elsewhere)
-
-```bash
-ln -s /path/to/pi-context-viz ~/.pi/agent/extensions/pi-context-viz
-```
-
----
-
-## How epochs work
-
-An **epoch** is a snapshot of the full context state at a point in time.
-
-- **Automatic:** An epoch is saved whenever the session is compacted.
-- **Manual:** Run `/context-snapshot` (optionally with a label) to save one at any time.
-
-Epochs are stored in the session file and restored when you resume a session, so you can compare context state across different points in a long conversation.
-
----
-
-## Files
+## Structure
 
 ```
-index.ts       — Extension entry point, event wiring, command registration
-state.ts       — ContextState, segment extraction, payload parsing
-epochs.ts      — EpochSnapshot type, snapshot creation
-footer.ts      — Two-line footer renderer
-overlay.ts     — Full-screen overlay, epoch carousel, compare mode
-tokenizer.ts   — Async tiktoken recompute (cl100k_base)
-palette.ts     — Synthwave color palette, ANSI helpers
+pi-learning-extensions/
+├── README.md
+├── context-viz/          # Context window visualizer
+│   ├── index.ts
+│   ├── state.ts
+│   ├── epochs.ts
+│   ├── footer.ts
+│   ├── overlay.ts
+│   ├── tokenizer.ts
+│   ├── palette.ts
+│   └── package.json      # tiktoken dependency
+└── verbose-tools/        # Verbose tool rendering
+    └── index.ts
 ```
 
----
-
-## Requirements
-
-- [pi coding agent](https://pi.dev)
-- Node.js 18+
-- `tiktoken` npm package (installed via `npm install`)
+Each extension is fully self-contained. Extensions with npm dependencies have their own `package.json` and `node_modules/`.
